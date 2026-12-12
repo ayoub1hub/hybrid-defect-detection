@@ -26,12 +26,13 @@ def main() -> None:
         raise SystemExit("Il faut train > 0, val >= 0 et train + val < 1.")
 
     source = load_dataset(DATASET_ID, split="train")
-    names = sorted({obj["label"] for row in source for obj in (row.get("objects") or [])})
+    valid_indices = [i for i, row in enumerate(source) if row.get("objects") is not None]
+    names = sorted({obj["label"] for i in valid_indices for obj in (source[i].get("objects") or [])})
     if not names:
         raise SystemExit("Aucune classe trouvée dans les annotations du dataset.")
     class_to_id = {name: i for i, name in enumerate(names)}
 
-    indices = list(range(len(source)))
+    indices = valid_indices
     random.Random(args.seed).shuffle(indices)
     train_end = int(len(indices) * args.train)
     val_end = train_end + int(len(indices) * args.val)
@@ -68,7 +69,8 @@ def main() -> None:
     yaml = [f"path: {args.output.resolve().as_posix()}", "train: images/train", "val: images/val", "test: images/test", "names:"]
     yaml.extend(f"  {i}: {name}" for i, name in enumerate(names))
     (args.output / "data.yaml").write_text("\n".join(yaml) + "\n", encoding="utf-8")
-    print(f"Export terminé: {len(source)} images, {len(names)} classes -> {args.output}")
+    print(f"Export terminé: {len(indices)} images, {len(names)} classes -> {args.output}")
+    print(f"Images exclues car annotations absentes/nulles: {len(source) - len(indices)}")
     print("Classes:", ", ".join(names))
 
 
