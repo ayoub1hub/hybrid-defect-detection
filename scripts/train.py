@@ -20,6 +20,7 @@ def main() -> None:
         epochs=args.epochs,
         imgsz=args.imgsz,
         batch=args.batch,
+        patience=15,
         device=args.device,
         project="runs/detect",
         name="wood_defects",
