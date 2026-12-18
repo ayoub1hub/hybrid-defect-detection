@@ -1,64 +1,92 @@
-"""Inspect dataset examples and annotation coverage before preparing training data."""
-from __future__ import annotations
+"""Inspect the Kodytek wood defects Hugging Face dataset without training."""
 
 import argparse
+import csv
+import json
 from collections import Counter
+from io import BytesIO
 from pathlib import Path
 
-from datasets import load_dataset
-from PIL import Image, ImageDraw
+from datasets import Image as DatasetImage, load_dataset
+from PIL import Image
+
+
+DATASET_ID = "iluvvatar/wood_surface_defects"
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("data/inspection"))
-    parser.add_argument("--samples", type=int, default=24, help="Nombre d'images par planche")
+    parser.add_argument("--revision", default=None, help="Hugging Face dataset revision")
     args = parser.parse_args()
 
-    dataset = load_dataset("iluvvatar/wood_surface_defects", split="train")
-    class_counts: Counter[str] = Counter()
-    empty, missing = [], []
-    annotated = []
-    for i, row in enumerate(dataset):
-        if "objects" not in row or row["objects"] is None:
-            missing.append(i)
-            continue
-        objects = row["objects"]
-        if not objects:
-            empty.append(i)
-        else:
-            annotated.append(i)
-            class_counts.update(obj.get("label", "<sans classe>") for obj in objects)
+    dataset = load_dataset(
+        DATASET_ID,
+        split="train",
+        revision=args.revision,
+        cache_dir=str(ROOT / "data" / "hf_cache"),
+    )
+    dataset = dataset.cast_column("image", DatasetImage(decode=False))
+    objects_by_class: Counter[str] = Counter()
+    images_by_class: Counter[str] = Counter()
+    resolutions: Counter[tuple[int, int]] = Counter()
+    empty_images = 0
+    unreadable_images = 0
+    missing_labels = 0
+    object_count = 0
 
-    args.output.mkdir(parents=True, exist_ok=True)
-    print(f"Total images : {len(dataset)}")
-    print(f"Avec annotations de défauts : {len(annotated)}")
-    print(f"Liste objects vide (négatifs selon les annotations) : {len(empty)}")
-    print(f"Champ objects absent ou nul (à vérifier/exclure) : {len(missing)}")
-    print("Nombre de boîtes par classe :")
-    for label, count in class_counts.most_common():
-        print(f"  {label}: {count}")
+    for row in dataset:
+        annotations = row.get("objects") or []
+        object_count += len(annotations)
+        empty_images += not bool(annotations)
+        labels = set()
+        for annotation in annotations:
+            label = str(annotation.get("label") or "").strip()
+            if not label:
+                missing_labels += 1
+                continue
+            objects_by_class[label] += 1
+            labels.add(label)
+        images_by_class.update(labels)
 
-    # Separate preview sheets make the two cases easy to inspect.
-    for title, indices in (("annotated", annotated), ("empty_objects", empty), ("missing_objects", missing)):
-        chosen = indices[: args.samples]
-        if not chosen:
-            continue
-        thumb_w, thumb_h, label_h, columns = 320, 240, 30, 4
-        rows = (len(chosen) + columns - 1) // columns
-        sheet = Image.new("RGB", (columns * thumb_w, rows * (thumb_h + label_h)), "white")
-        draw = ImageDraw.Draw(sheet)
-        for n, idx in enumerate(chosen):
-            image = dataset[idx]["image"].convert("RGB")
-            image.thumbnail((thumb_w, thumb_h))
-            x, y = (n % columns) * thumb_w, (n // columns) * (thumb_h + label_h)
-            sheet.paste(image, (x, y))
-            objs = dataset[idx].get("objects") or []
-            caption = f"row={idx} id={dataset[idx].get('id')} boxes={len(objs)}"
-            draw.text((x + 3, y + thumb_h + 3), caption, fill="black")
-        path = args.output / f"{title}.jpg"
-        sheet.save(path, quality=90)
-        print(f"Aperçu : {path}")
+        image = row["image"]
+        try:
+            source = BytesIO(image["bytes"]) if image.get("bytes") else image["path"]
+            with Image.open(source) as opened:
+                resolutions[opened.size] += 1
+        except (OSError, TypeError, KeyError, ValueError):
+            unreadable_images += 1
+
+    output = ROOT / "reports"
+    output.mkdir(parents=True, exist_ok=True)
+    labeled_count = sum(objects_by_class.values())
+    with (output / "class_distribution.csv").open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["class", "objects", "images", "percent_of_labeled_objects"])
+        for label, count in objects_by_class.most_common():
+            writer.writerow([label, count, images_by_class[label], round(100 * count / labeled_count, 4)])
+
+    with (output / "resolution_distribution.csv").open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["width_px", "height_px", "images"])
+        for (width, height), count in resolutions.most_common():
+            writer.writerow([width, height, count])
+
+    counts = list(objects_by_class.values())
+    summary = {
+        "dataset": DATASET_ID,
+        "requested_revision": args.revision,
+        "images": len(dataset),
+        "objects": object_count,
+        "classes": len(objects_by_class),
+        "empty_annotation_images": empty_images,
+        "unreadable_image_headers": unreadable_images,
+        "missing_labels": missing_labels,
+        "largest_to_smallest_class_ratio": max(counts) / min(counts) if counts else None,
+    }
+    (output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    print(f"Reports saved to {output}")
 
 
 if __name__ == "__main__":

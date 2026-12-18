@@ -1,0 +1,20 @@
+{
+  "dataset": "iluvvatar/wood_surface_defects",
+  "requested_revision": null,
+  "seed": 42,
+  "scope": "all",
+  "classes": [
+    "Live_Knot",
+    "Dead_Knot",
+    "resin",
+    "knot_with_crack",
+    "Crack",
+    "Marrow",
+    "Quartzity",
+    "Knot_missing",
+    "Blue_Stain",
+    "overgrown"
+  ],
+  "objects_in_scope": 43974,
+  "objects_in_dataset": 43974
+}
