@@ -5,5 +5,11 @@ __pycache__/
 data/
 models/
 results/
-reports/
+reports/*
+!reports/eda/
+reports/eda/*
+!reports/eda/top2/
+!reports/eda/all/
+!reports/eda/top2/**
+!reports/eda/all/**
 *.log

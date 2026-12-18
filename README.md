@@ -1,56 +1,59 @@
-# Audit du dataset Kodytek
+# EDA des défauts du bois
 
-Ce travail décrit le jeu de données de défauts du bois et mesure le déséquilibre des classes. Le script utilise la version Hugging Face de Kodytek, qui contient les images JPEG et les annotations par boîtes. La publication originale fournit aussi des cartes sémantiques.
+Ce projet explore la distribution des classes du dataset Kodytek sur Hugging Face. Deux analyses utilisent la même méthode de comptage et de sélection des images.
+
+1. **Deux classes majoritaires** · les deux classes ayant le plus de boîtes annotées.
+2. **Toutes les classes** · toutes les classes présentes dans le dataset.
+
+Chaque analyse produit un graphique des effectifs et deux images sources par classe lorsque deux images sont disponibles. Les boîtes de la classe sont dessinées sur les images, avec un agrandissement d’un défaut.
+
+## Sources
 
 - [Dataset Hugging Face](https://huggingface.co/datasets/iluvvatar/wood_surface_defects)
-- [Publication et données originales sur Zenodo](https://zenodo.org/records/4694695)
-- Référence à citer · P. Kodytek, A. Bodzas et P. Bilik, *A large-scale image dataset of wood surface defects for automated vision-based quality control processes*, F1000Research, 2022. Licence CC BY 4.0.
+- [Données originales sur Zenodo](https://zenodo.org/records/4694695)
+- P. Kodytek, A. Bodzas et P. Bilik, *A large-scale image dataset of wood surface defects for automated vision-based quality control processes*, F1000Research, 2022. Licence CC BY 4.0.
+
+Le dataset contient 20 276 images et 43 974 objets annotés. Les deux classes majoritaires sont Live_Knot et Dead_Knot. Elles représentent environ 75,52 % des objets.
 
 ## Structure
 
-```text
-scripts/
-  inspect_data.py
-.gitignore
-README.md
-requirements.txt
-```
+    scripts/
+      inspect_data.py
+      eda.py
+    reports/
+      eda/
+        top2/
+        all/
+    .gitignore
+    README.md
+    requirements.txt
 
-## Données et observations
+## Installation et génération
 
-La version Hugging Face compte 20 276 images de 2 800 × 1 024 pixels. Le relevé des annotations originales donne 43 974 objets et 1 992 images sans objet annoté. Le comptage par image et classe correspond au manifeste Hugging Face après lecture des nombres à virgule décimale dans les annotations originales.
+Dans PowerShell, depuis la racine du projet
 
-| Classe | Objets |
-| --- | ---: |
-| Live_Knot | 21 224 |
-| Dead_Knot | 11 985 |
-| resin | 3 455 |
-| knot_with_crack | 2 276 |
-| Crack | 2 169 |
-| Marrow | 1 181 |
-| Quartzity | 1 075 |
-| Knot_missing | 503 |
-| Blue_Stain | 96 |
-| overgrown | 10 |
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+    python scripts/eda.py --scope both
 
-Les deux classes de nœuds représentent 75,52 % des objets. Le rapport entre la classe la plus fréquente et la moins fréquente est d’environ 2 122 pour 1. Les dix objets `overgrown` proviennent de six images. Le dossier local `Images1` contient 2 000 BMP seulement. Les pixels des autres images originales n’ont pas été comparés à la version JPEG.
+Pour générer une seule analyse
 
-## Utilisation
+    python scripts/eda.py --scope top2
+    python scripts/eda.py --scope all
 
-Créer un environnement Python et installer les dépendances.
+La sélection des images utilise la graine 42 par défaut. Les options --seed et --revision permettent de fixer la graine et la révision Hugging Face.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
+## Sorties EDA
 
-Télécharger la version Hugging Face et produire le relevé.
+Chaque dossier, reports/eda/top2 et reports/eda/all, contient
 
-```powershell
-python scripts/inspect_data.py
-```
+- class_distribution.png · effectifs des classes sur une échelle logarithmique.
+- class_distribution.csv · nombres d’objets et d’images par classe, proportions dans le dataset et dans l’analyse.
+- examples_NOM_DE_CLASSE.png · deux images sources annotées et leurs agrandissements.
+- selected_images.csv · identifiants des images sélectionnées.
+- summary.json · périmètre, graine et révision demandée.
 
-Le téléchargement est mis en cache dans `data/`. Le script écrit les répartitions des classes et des résolutions ainsi qu’un résumé JSON dans `reports/`. Pour reproduire exactement un relevé, fournir un identifiant de révision Hugging Face avec `--revision`.
+Les sorties EDA de ces deux dossiers sont prévues pour le dépôt Git. Le cache des données et les autres rapports restent ignorés.
 
-Les images et rapports générés restent locaux. L’audit ne modifie aucune annotation et ne lance aucun entraînement.
+Le script scripts/inspect_data.py produit aussi un relevé des résolutions et un résumé général dans reports. Ces fichiers restent locaux.
