@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import confusion_matrix, f1_score, recall_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, recall_score
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +26,7 @@ def evaluate(y_true, y_pred, labels):
     matrix = confusion_matrix(y_true, y_pred, labels=labels)
     return {
         "labels": labels,
+        "accuracy": float(accuracy_score(y_true, y_pred)),
         "macro_f1": float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)),
         "recall_per_class": {label: float(value) for label, value in zip(labels, recalls)},
         "support_per_class": {label: int(value) for label, value in zip(labels, matrix.sum(axis=1))},
@@ -64,6 +65,7 @@ def main():
         rows = list(reader)
     result = evaluate([row["label"] for row in rows], [row["prediction"] for row in rows], labels)
     save_evaluation(result, args.output)
+    print(f"Accuracy: {result['accuracy']:.4f}")
     print(f"Macro F1: {result['macro_f1']:.4f}")
 
 
