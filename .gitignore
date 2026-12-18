@@ -12,4 +12,6 @@ reports/eda/*
 !reports/eda/all/
 !reports/eda/top2/**
 !reports/eda/all/**
+!reports/splits/
+!reports/splits/**
 *.log

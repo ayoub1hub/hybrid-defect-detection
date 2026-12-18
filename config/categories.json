@@ -1,0 +1,15 @@
+{
+  "all": [
+    "Live_Knot",
+    "Dead_Knot",
+    "resin",
+    "knot_with_crack",
+    "Crack",
+    "Marrow",
+    "Quartzity",
+    "Knot_missing",
+    "Blue_Stain",
+    "overgrown"
+  ],
+  "top2": ["Live_Knot", "Dead_Knot"]
+}
