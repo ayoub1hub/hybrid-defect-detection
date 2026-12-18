@@ -84,3 +84,168 @@ Chaque dossier, reports/eda/top2 et reports/eda/all, contient
 - summary.json · périmètre, graine et révision demandée.
 
 Le script scripts/inspect_data.py produit aussi un relevé des résolutions et un résumé général dans reports. Ces fichiers restent locaux.
+
+## Évaluation commune
+
+`scripts/evaluate.py` fournit la fonction `evaluate(y_true, y_pred, labels)` pour les modèles de classification à une étiquette par crop. Les valeurs doivent être les noms des classes de `config/categories.json` dans l’ordre de l’expérience choisie.
+
+```python
+from scripts.evaluate import evaluate, save_evaluation
+
+labels = ["Live_Knot", "Dead_Knot"]
+metrics = evaluate(y_true, y_pred, labels)
+save_evaluation(metrics, "results/cnn_top2")
+```
+
+Le F1 macro est la moyenne des F1 des classes configurées. Une classe sans exemple réel ni prédiction reçoit un F1 de zéro. Le rappel vaut zéro lorsqu’une classe ne possède aucun exemple réel. Les effectifs sont disponibles dans `support_per_class`.
+
+La matrice de confusion utilise les classes réelles en lignes et les prédictions en colonnes, dans l’ordre de `labels`.
+
+Pour évaluer un CSV contenant les colonnes `label` et `prediction`
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts/evaluate.py --input results/predictions.csv --scope top2 --output results/evaluation_top2
+```
+
+Utiliser `--scope all` pour les dix classes. Les sorties sont `metrics.json`, `recall_per_class.csv` et `confusion_matrix.csv`.
+
+## ML classique
+
+`scripts/train_classical.py` classe les crops des défauts annotés. Les descripteurs disponibles sont les pixels bruts en niveaux de gris, HOG, LBP et la combinaison HOG + LBP. Les modèles sont SVM linéaire, régression logistique, Random Forest et CART.
+
+Le script utilise `splits/all.csv` ou `splits/top2.csv` pour conserver les partitions par image source. Les boîtes invalides sont ignorées et comptabilisées dans `run.json`. Les autres crops sont redimensionnés avec conservation des proportions sur un fond gris de 64 × 64 pixels.
+
+Pour comparer les modèles avec HOG et LBP combinés
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts/train_classical.py --scope top2 --features combined --model all
+python scripts/train_classical.py --scope all --features combined --model all
+```
+
+Pour comparer les descripteurs avec un seul modèle
+
+```powershell
+python scripts/train_classical.py --scope top2 --features hog --model svm
+python scripts/train_classical.py --scope top2 --features lbp --model svm
+```
+
+Pour comparer les modèles linéaires sur les pixels bruts en niveaux de gris de 64 × 64 pixels
+
+```powershell
+python scripts/train_classical.py --scope top2 --features raw --model linear
+python scripts/train_classical.py --scope all --features raw --model linear
+```
+
+L’option `--model linear` lance le SVM linéaire et la régression logistique. Les options `--model svm`, `--model logreg`, `--model rf` et `--model cart` sélectionnent un seul modèle. `--model all` lance les quatre modèles. L’option `--revision` permet de fixer la révision Hugging Face utilisée pour les partitions.
+
+Les modèles sont enregistrés dans `models/classical/`. Les résultats se trouvent dans `results/classical/NOM_DE_L_EXPERIENCE/validation/` et `test/` avec les métriques, la matrice de confusion et les prédictions. Ces dossiers restent locaux.
+
+Comparer les configurations sur la validation avant de retenir un modèle pour le test. Le script exporte les deux évaluations pour chaque modèle entraîné. Random Forest peut demander beaucoup de mémoire et de temps sur `all`.
+
+### Exécution accélérée
+
+Les descripteurs sont mis en cache dans `data/features/` pour chaque combinaison de périmètre et de descripteur. Les exécutions suivantes réutilisent le cache. Le premier passage extrait toujours les descripteurs de toutes les partitions.
+
+```powershell
+python scripts/train_classical.py --scope top2 --features combined --model linear --workers 4
+python scripts/train_classical.py --scope top2 --features combined --model rf --workers 4 --trees 100
+```
+
+Pour un premier essai rapide avec 2 000 images sources d’entraînement
+
+```powershell
+python scripts/train_classical.py --scope top2 --features combined --model all --train-images 2000 --workers 4
+```
+
+La sélection des images d’entraînement est aléatoire et reproductible avec `--seed`. Les classes rares peuvent être absentes de cet échantillon. La validation et le test restent complets.
+
+Pour limiter uniquement le nombre de crops utilisés pendant l’entraînement
+
+```powershell
+python scripts/train_classical.py --scope top2 --features combined --model all --max-train-per-class 1000
+```
+
+Avec `--max-train-per-class`, les descripteurs de toutes les images sont encore extraits au premier passage. Les résultats des essais limités portent un suffixe indiquant la limite et la graine.
+
+Random Forest utilise 100 arbres par défaut, avec une profondeur maximale de 20 et au moins deux exemples par feuille. Ajuster `--trees` et `--max-depth` pour modifier ce compromis. `--workers` contrôle les threads d’extraction et de Random Forest.
+
+Utiliser `--rebuild-cache` après un changement de données ou de dépendances. Pour des résultats reproductibles, préciser aussi `--revision` avec la révision Hugging Face utilisée pour créer les partitions.
+
+Pour les grands descripteurs bruts, `--linear-solver sgd` utilise une optimisation stochastique pour le SVM linéaire et la régression logistique. Les résultats sont enregistrés avec le suffixe `_sgd`. Les réglages de régularisation et le solveur diffèrent du mode standard.
+
+```powershell
+python scripts/train_classical.py --scope all --features raw --model linear --linear-solver sgd --workers 4
+```
+
+## Résultats du ML classique
+
+Instantané des expériences complètes enregistrées le 18 décembre 2026. Les scores proviennent des fichiers `metrics.json` de validation et de test. L’accuracy est exprimée en pourcentage et le F1 macro sur une échelle de 0 à 1.
+
+Les classes de `top2` sont Live_Knot et Dead_Knot. `all` comprend les dix classes. `combined` associe HOG et LBP. Le suffixe SGD indique le solveur stochastique pour les modèles linéaires.
+
+### top2
+
+| Descripteur | Modèle | Accuracy validation | F1 macro validation | Accuracy test | F1 macro test |
+| --- | --- | ---: | ---: | ---: | ---: |
+| raw | SVM | 76.77% | 0.7569 | 77.93% | 0.7666 |
+| raw | Régression logistique | 79.32% | 0.7837 | 79.63% | 0.7846 |
+| raw | Random Forest | 86.49% | 0.8562 | 87.89% | 0.8696 |
+| raw | CART | 80.68% | 0.7903 | 81.24% | 0.7938 |
+| hog | SVM | 78.04% | 0.7711 | 76.96% | 0.7569 |
+| hog | Régression logistique | 78.59% | 0.7767 | 77.81% | 0.7660 |
+| hog | Random Forest | 76.17% | 0.7432 | 76.72% | 0.7440 |
+| hog | CART | 66.69% | 0.6436 | 65.82% | 0.6322 |
+| lbp | SVM | 71.53% | 0.7066 | 72.56% | 0.7139 |
+| lbp | Régression logistique | 71.65% | 0.7074 | 72.74% | 0.7152 |
+| lbp | Random Forest | 73.44% | 0.7170 | 76.35% | 0.7437 |
+| lbp | CART | 64.02% | 0.6193 | 64.21% | 0.6197 |
+| combined | SVM | 79.32% | 0.7847 | 79.51% | 0.7829 |
+| combined | Régression logistique | 79.41% | 0.7857 | 80.09% | 0.7889 |
+| combined | Random Forest | 76.86% | 0.7511 | 77.41% | 0.7515 |
+| combined | CART | 67.20% | 0.6510 | 66.94% | 0.6414 |
+
+Meilleur F1 macro de validation parmi les essais disponibles  ·  Random Forest avec `raw` (0.8562). Rappel sur le test
+
+| Classe | Rappel test | Effectif test |
+| --- | ---: | ---: |
+| Live_Knot | 88.93% | 2122 |
+| Dead_Knot | 86.01% | 1172 |
+
+### all
+
+| Descripteur | Modèle | Accuracy validation | F1 macro validation | Accuracy test | F1 macro test |
+| --- | --- | ---: | ---: | ---: | ---: |
+| raw | SVM SGD | 63.66% | 0.4276 | 64.64% | 0.4335 |
+| raw | Régression logistique SGD | 63.68% | 0.4280 | 64.62% | 0.4368 |
+| raw | Random Forest | 72.00% | 0.5625 | 74.21% | 0.5922 |
+| raw | CART | 61.98% | 0.4406 | 64.48% | 0.4660 |
+
+Meilleur F1 macro de validation parmi les essais disponibles  ·  Random Forest avec `raw` (0.5625). Rappel sur le test
+
+| Classe | Rappel test | Effectif test |
+| --- | ---: | ---: |
+| Live_Knot | 70.55% | 2122 |
+| Dead_Knot | 82.08% | 1172 |
+| resin | 76.99% | 339 |
+| knot_with_crack | 61.67% | 227 |
+| Crack | 82.57% | 218 |
+| Marrow | 65.79% | 114 |
+| Quartzity | 70.00% | 100 |
+| Knot_missing | 80.00% | 50 |
+| Blue_Stain | 42.86% | 7 |
+| overgrown | 0.00% | 1 |
+
+Les résultats `all` disponibles dans cet instantané concernent uniquement les pixels bruts. Les classes rares ont peu d’exemples de test, ce qui rend leurs rappels sensibles à une seule prédiction.
+
+### Comparaison SVM sur les pixels bruts
+
+| Périmètre | Solveur | Accuracy test | F1 macro test |
+| --- | --- | ---: | ---: |
+| `top2` | LinearSVC | 77,93 % | 0,7666 |
+| `all` | SGD, perte hinge | 64,64 % | 0,4335 |
+
+Les deux essais utilisent des frontières linéaires. Le solveur et la régularisation diffèrent. Les périmètres diffèrent également, ce qui limite la comparaison directe des scores.
+
+Les matrices de confusion et les prédictions se trouvent localement dans `results/classical/<expérience>/validation/` et `test/`. Les résultats peuvent évoluer après un nouvel entraînement.
