@@ -181,9 +181,9 @@ python scripts/train_classical.py --scope all --features raw --model linear --li
 
 ## Résultats du ML classique
 
-Instantané des expériences complètes enregistrées le 18 décembre 2026. Les scores proviennent des fichiers `metrics.json` de validation et de test. L’accuracy est exprimée en pourcentage et le F1 macro sur une échelle de 0 à 1.
+Résultats relevés dans les fichiers de métriques existants. L’accuracy est indiquée en pourcentage et le F1 macro sur une échelle de 0 à 1. `top2` couvre Live_Knot et Dead_Knot. `all` couvre les dix classes, y compris `overgrown`. `combined` associe HOG et LBP.
 
-Les classes de `top2` sont Live_Knot et Dead_Knot. `all` comprend les dix classes. `combined` associe HOG et LBP. Le suffixe SGD indique le solveur stochastique pour les modèles linéaires.
+Les essais avec SGD utilisent une optimisation différente de LinearSVC. Les scores SGD sont indiqués explicitement.
 
 ### top2
 
@@ -206,7 +206,7 @@ Les classes de `top2` sont Live_Knot et Dead_Knot. `all` comprend les dix classe
 | combined | Random Forest | 76.86% | 0.7511 | 77.41% | 0.7515 |
 | combined | CART | 67.20% | 0.6510 | 66.94% | 0.6414 |
 
-Meilleur F1 macro de validation parmi les essais disponibles  ·  Random Forest avec `raw` (0.8562). Rappel sur le test
+Meilleur F1 macro de validation dans les résultats disponibles  ·  Random Forest et `raw` (0.8562).
 
 | Classe | Rappel test | Effectif test |
 | --- | ---: | ---: |
@@ -221,8 +221,20 @@ Meilleur F1 macro de validation parmi les essais disponibles  ·  Random Forest 
 | raw | Régression logistique SGD | 63.68% | 0.4280 | 64.62% | 0.4368 |
 | raw | Random Forest | 72.00% | 0.5625 | 74.21% | 0.5922 |
 | raw | CART | 61.98% | 0.4406 | 64.48% | 0.4660 |
+| hog | SVM | 66.30% | 0.4084 | 65.77% | 0.3926 |
+| hog | Régression logistique | 61.66% | 0.4055 | 61.43% | 0.3906 |
+| hog | Random Forest | 64.94% | 0.4519 | 64.94% | 0.4304 |
+| hog | CART | 53.25% | 0.3572 | 53.66% | 0.3895 |
+| lbp | SVM | 54.03% | 0.3698 | 54.55% | 0.3750 |
+| lbp | Régression logistique | 47.46% | 0.3615 | 46.00% | 0.3482 |
+| lbp | Random Forest | 59.04% | 0.4428 | 59.72% | 0.4534 |
+| lbp | CART | 47.23% | 0.3033 | 46.85% | 0.3089 |
+| combined | SVM | 69.22% | 0.4585 | 68.57% | 0.4493 |
+| combined | Régression logistique | 66.53% | 0.4812 | 64.64% | 0.4485 |
+| combined | Random Forest | 66.32% | 0.5282 | 66.37% | 0.4783 |
+| combined | CART | 56.19% | 0.4038 | 55.22% | 0.3737 |
 
-Meilleur F1 macro de validation parmi les essais disponibles  ·  Random Forest avec `raw` (0.5625). Rappel sur le test
+Meilleur F1 macro de validation dans les résultats disponibles  ·  Random Forest et `raw` (0.5625).
 
 | Classe | Rappel test | Effectif test |
 | --- | ---: | ---: |
@@ -237,15 +249,4 @@ Meilleur F1 macro de validation parmi les essais disponibles  ·  Random Forest 
 | Blue_Stain | 42.86% | 7 |
 | overgrown | 0.00% | 1 |
 
-Les résultats `all` disponibles dans cet instantané concernent uniquement les pixels bruts. Les classes rares ont peu d’exemples de test, ce qui rend leurs rappels sensibles à une seule prédiction.
-
-### Comparaison SVM sur les pixels bruts
-
-| Périmètre | Solveur | Accuracy test | F1 macro test |
-| --- | --- | ---: | ---: |
-| `top2` | LinearSVC | 77,93 % | 0,7666 |
-| `all` | SGD, perte hinge | 64,64 % | 0,4335 |
-
-Les deux essais utilisent des frontières linéaires. Le solveur et la régularisation diffèrent. Les périmètres diffèrent également, ce qui limite la comparaison directe des scores.
-
-Les matrices de confusion et les prédictions se trouvent localement dans `results/classical/<expérience>/validation/` et `test/`. Les résultats peuvent évoluer après un nouvel entraînement.
+Les classes rares ont peu d’exemples de test, leurs scores de rappel sont donc sensibles à quelques prédictions. Les matrices de confusion et prédictions sont conservées localement dans `results/classical/<expérience>/validation/` et `test/`.
