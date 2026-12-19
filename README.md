@@ -94,7 +94,7 @@ from scripts.evaluate import evaluate, save_evaluation
 
 labels = ["Live_Knot", "Dead_Knot"]
 metrics = evaluate(y_true, y_pred, labels)
-save_evaluation(metrics, "results/cnn_top2")
+save_evaluation(metrics, "results/top2_evaluation")
 ```
 
 Le F1 macro est la moyenne des F1 des classes configurées. Une classe sans exemple réel ni prédiction reçoit un F1 de zéro. Le rappel vaut zéro lorsqu’une classe ne possède aucun exemple réel. Les effectifs sont disponibles dans `support_per_class`.
