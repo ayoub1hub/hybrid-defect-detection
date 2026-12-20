@@ -59,12 +59,33 @@ Les listes `class_ids` et `labels` sont encodées en JSON. Chaque ligne contient
 
 ## Installation et génération
 
-Dans PowerShell, depuis la racine du projet
+Créer un environnement virtuel à la racine du projet, puis installer les dépendances ML classique. Dans PowerShell
 
-    python -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install -r requirements.txt
-    python scripts/eda.py --scope both
+```powershell
+cd $HOME\Desktop\hybrid-defect-detection
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Pour activer cet environnement lors des prochaines sessions, ouvrir PowerShell dans le dossier du projet et exécuter
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Puis lancer les scripts, par exemple
+
+```powershell
+python scripts/eda.py --scope both
+```
+
+Pour quitter l’environnement virtuel
+
+```powershell
+deactivate
+```
 
 Pour générer une seule analyse
 
