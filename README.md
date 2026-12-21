@@ -425,3 +425,13 @@ Le benchmark initial indiquait respectivement 0,8965 et 0,7396 de F1 macro test.
 | overgrown | 0,00 % | 1 |
 
 Les rappels des deux dernières classes restent très incertains. Le notebook exporte les métriques, les matrices de confusion et les meilleurs modèles dans une archive Kaggle.
+
+## Transfert d’apprentissage avec ResNet-50
+
+Le [notebook Kaggle](notebooks/wood_defect_resnet50_kaggle.ipynb) charge le dataset Hugging Face, crée des crops de 224 × 224 et conserve les partitions par image source. Il entraîne deux modèles, `top2` et `all` à dix classes.
+
+ResNet-50 utilise les poids ImageNet. La première phase entraîne la tête de classification avec la base gelée. La seconde ajuste les couches convolutives du dernier bloc, en gardant les couches de normalisation gelées. Le meilleur checkpoint est choisi sur le F1 macro de validation.
+
+Activer Internet et un GPU dans Kaggle, puis lancer les cellules dans l’ordre. Les résultats de test comprennent l’accuracy, le F1 macro, les rappels et la matrice de confusion. Les modèles et rapports sont exportés dans une archive. Les résultats ResNet-50 restent à mesurer.
+
+La fonction `build_resnet50` et le réglage `unfreeze_last_block` sont aussi disponibles dans `scripts/resnet50.py` pour réutiliser l’architecture avec Keras.

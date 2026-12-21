@@ -7,3 +7,4 @@ scikit-learn>=1.6
 scikit-image>=0.25
 joblib>=1.4
 threadpoolctl>=3.1
+tensorflow>=2.16,<3
