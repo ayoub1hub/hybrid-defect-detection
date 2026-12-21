@@ -8,6 +8,9 @@ from pathlib import Path
 from datasets import load_dataset
 from PIL import Image, ImageDraw
 
+DATASET_ID = "iluvvatar/wood_surface_defects"
+ROOT = Path(__file__).resolve().parents[1]
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)

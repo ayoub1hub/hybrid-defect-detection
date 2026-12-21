@@ -1,0 +1,43 @@
+{
+  "dataset": "iluvvatar/wood_surface_defects",
+  "requested_revision": null,
+  "dataset_fingerprint": "3456e98021dcd91c",
+  "seed": 42,
+  "target_fractions": {
+    "train": 0.8,
+    "validation": 0.1,
+    "test": 0.1
+  },
+  "scopes": {
+    "all": {
+      "classes": [
+        "Live_Knot",
+        "Dead_Knot",
+        "resin",
+        "knot_with_crack",
+        "Crack",
+        "Marrow",
+        "Quartzity",
+        "Knot_missing",
+        "Blue_Stain",
+        "overgrown"
+      ],
+      "splits": {
+        "train": 16220,
+        "validation": 2028,
+        "test": 2028
+      }
+    },
+    "top2": {
+      "classes": [
+        "Live_Knot",
+        "Dead_Knot"
+      ],
+      "splits": {
+        "train": 13101,
+        "validation": 1646,
+        "test": 1637
+      }
+    }
+  }
+}
