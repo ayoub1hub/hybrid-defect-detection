@@ -1,0 +1,17 @@
+                 precision    recall  f1-score   support
+
+     Blue_Stain       0.67      0.62      0.64        13
+          Crack       0.81      0.84      0.82        50
+      Dead_Knot       0.63      0.68      0.65        50
+   Knot_missing       0.83      0.78      0.80        50
+      Live_Knot       0.54      0.42      0.47        50
+         Marrow       0.67      0.64      0.65        50
+      Quartzity       0.69      0.66      0.67        50
+knot_with_crack       0.59      0.82      0.68        50
+      overgrown       0.00      0.00      0.00         0
+          resin       0.68      0.52      0.59        50
+     background       0.96      1.00      0.98        50
+
+       accuracy                           0.70       463
+      macro avg       0.64      0.63      0.63       463
+   weighted avg       0.71      0.70      0.70       463

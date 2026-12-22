@@ -1,0 +1,64 @@
+
+
+
+import sys, subprocess, zipfile
+from pathlib import Path
+import torch
+assert torch.cuda.is_available(), "Enable GPU in notebook settings."
+print("GPU:", torch.cuda.get_device_name(0), "Torch:", torch.__version__)
+
+
+
+input_root = Path('/kaggle/input')
+matches = [p for p in input_root.rglob('data.yaml')
+           if (p.parent / 'images/train').is_dir() and (p.parent / 'labels/train').is_dir()]
+if not matches:
+    archives = list(input_root.rglob('wood_kaggle.zip'))
+    assert len(archives) == 1, f"Expected one wood_kaggle.zip, found {archives}"
+    extracted = Path('/kaggle/working/wood_input')
+    extracted.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archives[0]) as z:
+        z.extractall(extracted)
+    matches = [p for p in extracted.rglob('data.yaml')
+               if (p.parent / 'images/train').is_dir() and (p.parent / 'labels/train').is_dir()]
+assert len(matches) == 1, f"Expected one YOLO dataset, found {matches}"
+data_dir = matches[0].parent
+print("Dataset:", data_dir)
+
+
+
+target = Path('/kaggle/working/wood_dl_project') / 'models/dl/classifiers.py'
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text('"""Torchvision backbones with one logit per wood-defect label."""\ndef build_classifier(name, num_classes, pretrained=True):\n    from torch import nn\n    from torchvision import models\n\n    options = {\n        "resnet50": (models.resnet50, models.ResNet50_Weights.DEFAULT),\n        "efficientnet_b0": (models.efficientnet_b0, models.EfficientNet_B0_Weights.DEFAULT),\n        "swin_t": (models.swin_t, models.Swin_T_Weights.DEFAULT),\n    }\n    if name not in options:\n        raise ValueError(f"Unknown backbone: {name}")\n    factory, weights = options[name]\n    model = factory(weights=weights if pretrained else None)\n    if name == "resnet50":\n        model.fc = nn.Linear(model.fc.in_features, num_classes)\n    elif name == "swin_t":\n        model.head = nn.Linear(model.head.in_features, num_classes)\n    else:\n        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, num_classes)\n    return model\n\n\n\n', encoding='utf-8')
+
+
+
+target = Path('/kaggle/working/wood_dl_project') / 'scripts/benchmark_dl_multilabel.py'
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text('"""Train whole-image multi-label DL classifiers on the ML benchmark splits."""\nimport argparse\nimport csv\nimport random\nimport sys\nimport time\nfrom pathlib import Path\n\nimport numpy as np\nimport torch\nimport yaml\nfrom PIL import Image\nfrom sklearn.metrics import (accuracy_score, classification_report, f1_score,\n                             hamming_loss, precision_recall_curve, precision_score, recall_score)\nfrom torch import nn\nfrom torch.utils.data import Dataset, DataLoader\nfrom torchvision import transforms\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\nfrom models.dl.classifiers import build_classifier\n\n\nclass WoodImages(Dataset):\n    def __init__(self, root, split, limit, seed, num_classes, transform):\n        paths = sorted((root / "images" / split).glob("*.jpg"))\n        random.Random(seed).shuffle(paths)\n        self.paths = paths[:limit] if limit else paths\n        self.targets = []\n        self.transform = transform\n        for path in self.paths:\n            label = root / "labels" / split / (path.stem + ".txt")\n            target = np.zeros(num_classes, dtype=np.float32)\n            for line in label.read_text(encoding="utf-8").splitlines():\n                if line.strip():\n                    cls = int(line.split()[0])\n                    if not 0 <= cls < num_classes:\n                        raise ValueError(f"Invalid class in {label}")\n                    target[cls] = 1\n            self.targets.append(target)\n        if not self.paths:\n            raise ValueError(f"Empty split: {split}")\n\n    def __len__(self):\n        return len(self.paths)\n\n    def __getitem__(self, index):\n        with Image.open(self.paths[index]) as image:\n            x = self.transform(image.convert("RGB"))\n        return x, torch.from_numpy(self.targets[index])\n\n\ndef get_scores(model, loader, device):\n    model.eval()\n    scores, targets = [], []\n    with torch.inference_mode():\n        for x, y in loader:\n            scores.append(model(x.to(device)).sigmoid().cpu().numpy())\n            targets.append(y.numpy())\n    return np.concatenate(scores), np.concatenate(targets)\n\n\ndef main():\n    p = argparse.ArgumentParser(description=__doc__)\n    p.add_argument("--data", type=Path, default=Path("data/wood_yolo"))\n    p.add_argument("--output", type=Path, default=Path("results/dl_multilabel"))\n    p.add_argument("--model", choices=["resnet50", "efficientnet_b0", "swin_t"], default="resnet50")\n    p.add_argument("--train", type=int, default=1200)\n    p.add_argument("--eval", type=int, default=300)\n    p.add_argument("--seed", type=int, default=42)\n    p.add_argument("--epochs", type=int, default=10)\n    p.add_argument("--batch", type=int, default=16)\n    p.add_argument("--lr", type=float, default=0.0001)\n    p.add_argument("--size", type=int, default=224)\n    p.add_argument("--device", default="auto")\n    p.add_argument("--scratch", action="store_true", help="Train without ImageNet weights")\n    a = p.parse_args()\n    if min(a.train, a.eval) < 0 or min(a.epochs, a.batch, a.size) < 1:\n        p.error("Invalid limits, epochs, batch or size")\n    random.seed(a.seed)\n    np.random.seed(a.seed)\n    torch.manual_seed(a.seed)\n    device = torch.device(("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device)\n    cfg = yaml.safe_load((a.data / "data.yaml").read_text(encoding="utf-8"))\n    names = cfg["names"]\n    names = [names[i] for i in range(len(names))] if isinstance(names, dict) else list(names)\n    transform = transforms.Compose([\n        transforms.Resize((a.size, a.size)), transforms.ToTensor(),\n        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])\n    datasets = {s: WoodImages(a.data, s, a.train if i == 0 else a.eval,\n                             a.seed + i, len(names), transform)\n                for i, s in enumerate(("train", "val", "test"))}\n    loaders = {s: DataLoader(d, batch_size=a.batch, shuffle=s == "train", num_workers=0)\n               for s, d in datasets.items()}\n    out = a.output / a.model\n    out.mkdir(parents=True, exist_ok=True)\n    model = build_classifier(a.model, len(names), not a.scratch).to(device)\n    positives = np.asarray(datasets["train"].targets).sum(axis=0)\n    weight = np.clip((len(datasets["train"]) - positives) / np.maximum(positives, 1), 1, 20)\n    loss_fn = nn.BCEWithLogitsLoss(pos_weight=torch.tensor(weight, device=device, dtype=torch.float32))\n    optimizer = torch.optim.AdamW(model.parameters(), lr=a.lr)\n    best = float("inf")\n    checkpoint = out / "best.pt"\n    for epoch in range(a.epochs):\n        model.train()\n        for x, y in loaders["train"]:\n            optimizer.zero_grad(set_to_none=True)\n            loss = loss_fn(model(x.to(device)), y.to(device))\n            loss.backward()\n            optimizer.step()\n        scores, truth = get_scores(model, loaders["val"], device)\n        # Unweighted validation BCE selects the checkpoint.\n        val_loss = nn.functional.binary_cross_entropy(\n            torch.tensor(scores).clamp(1e-7, 1-1e-7), torch.tensor(truth)).item()\n        print(f"Epoch {epoch+1}/{a.epochs} val_loss={val_loss:.5f}", flush=True)\n        if val_loss < best:\n            best = val_loss\n            torch.save({"state_dict": model.state_dict(), "model": a.model,\n                        "classes": names, "size": a.size, "epoch": epoch + 1}, checkpoint)\n    saved = torch.load(checkpoint, map_location=device, weights_only=True)\n    model.load_state_dict(saved["state_dict"])\n    val_scores, val_truth = get_scores(model, loaders["val"], device)\n    thresholds = np.full(len(names), 0.5)\n    for j in range(len(names)):\n        y = val_truth[:, j]\n        if min(int(y.sum()), int(len(y) - y.sum())) < 5:\n            continue\n        pval, rval, t = precision_recall_curve(y, val_scores[:, j])\n        f = 2 * pval[:-1] * rval[:-1] / np.maximum(pval[:-1] + rval[:-1], 1e-12)\n        thresholds[j] = t[int(np.argmax(f))]\n    saved["thresholds"] = thresholds.tolist()\n    torch.save(saved, checkpoint)\n    rows = []\n    for split in ("val", "test"):\n        scores, truth = (val_scores, val_truth) if split == "val" else get_scores(model, loaders[split], device)\n        pred = (scores >= thresholds).astype(np.uint8)\n        rows.append(dict(model=a.model, split=split, images=len(truth),\n            subset_accuracy=accuracy_score(truth, pred), hamming_loss=hamming_loss(truth, pred),\n            precision_micro=precision_score(truth, pred, average="micro", zero_division=0),\n            recall_micro=recall_score(truth, pred, average="micro", zero_division=0),\n            f1_micro=f1_score(truth, pred, average="micro", zero_division=0),\n            f1_macro=f1_score(truth, pred, average="macro", zero_division=0)))\n        (out / f"{split}_report.txt").write_text(\n            classification_report(truth, pred, target_names=names, zero_division=0), encoding="utf-8")\n    with (out / "metrics.csv").open("w", newline="", encoding="utf-8") as f:\n        writer = csv.DictWriter(f, fieldnames=rows[0].keys())\n        writer.writeheader()\n        writer.writerows(rows)\n    print("Results:", out.resolve())\n\n\nif __name__ == "__main__":\n    main()\n\n', encoding='utf-8')
+
+
+
+
+
+
+project = Path('/kaggle/working/wood_dl_project')
+out = Path('/kaggle/working/dl_results')
+for name in ('resnet50', 'efficientnet_b0', 'swin_t'):
+    command = [sys.executable, '-u', str(project / 'scripts/benchmark_dl_multilabel.py'),
+               '--model', name, '--data', str(data_dir), '--output', str(out),
+               '--device', 'cuda', '--epochs', '10', '--batch', '16']
+    subprocess.run(command, check=True)
+
+
+
+import csv
+for path in sorted(out.glob('*/metrics.csv')):
+    print(path.parent.name)
+    with path.open() as f:
+        for row in csv.DictReader(f):
+            print(row)
+
+
+
+

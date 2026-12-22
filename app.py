@@ -16,6 +16,7 @@ from ultralytics import YOLO
 # ============================================================
 APP_DIR = Path(__file__).resolve().parent
 MODEL_CANDIDATES = [
+    APP_DIR / "models" / "weights" / "yolo" / "best.pt",
     APP_DIR / "best.pt",
     APP_DIR / "runs" / "detect" / "runs" / "wood_defects" / "weights" / "best.pt",
     APP_DIR / "runs" / "detect" / "wood_defects" / "weights" / "best.pt",
@@ -364,7 +365,7 @@ else:
         )
     with hint_col:
         if model_path is None:
-            st.warning("Ajoutez `best.pt` à la racine du projet ou importez-le dans la barre latérale.")
+            st.warning("Ajoutez `best.pt` dans models/weights/yolo ou importez-le dans la barre latérale.")
         else:
             st.caption("Le modèle entraîné sera utilisé avec les paramètres définis dans la barre latérale.")
 

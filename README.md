@@ -1,48 +1,100 @@
 # Hybrid Defect Detection
 
-Projet de détection visuelle des défauts de surface du bois avec le dataset
-[`iluvvatar/wood_surface_defects`](https://huggingface.co/datasets/iluvvatar/wood_surface_defects).
-Le dataset fournit des images et des annotations sous forme de boîtes englobantes
-(`objects`: `bb` au format normalisé `[x_centre, y_centre, largeur, hauteur]`, et
-`label`). Le pipeline convertit ces annotations au format YOLO et entraîne un
-modèle Ultralytics.
+IDSI3 project for visual inspection of wood.
 
-## Installation
+- **Classification** predicts which defects are present in an image.
+- **YOLO detection** also draws boxes around defects. The Streamlit app uses YOLO.
 
-Python 3.10 ou 3.11 recommandé. Depuis la racine du dépôt :
+## Quick start
 
-```bash
-python -m venv .venv
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-# macOS/Linux : source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+From the project folder in PowerShell, with Python 3.12 installed
+
+```powershell
+py -3.12 -m venv .venv-new
+.\.venv-new\Scripts\Activate.ps1
+python -m pip install -r requirements-streamlit.txt
+python -m streamlit run app.py
 ```
 
-## Préparer les données
+The app uses `models/weights/yolo/best.pt`. Upload a wood image in the app.
 
-```bash
-python scripts/prepare_data.py --output data/wood_yolo
+## Project map
+
+| Folder | Purpose |
+|---|---|
+| `models/ml/` | HOG + SVM, GLCM + SVM, LBP + Random Forest |
+| `models/dl/` | ResNet-50, EfficientNet-B0 and Swin-T |
+| `models/weights/yolo/` | YOLO checkpoints for the app and training |
+| `data/` | Local dataset, audits and exports |
+| `finetuning/` | DL training entry point |
+| `benchmarking/` | Combine saved ML and DL metrics |
+| `scripts/` | Data preparation, training and prediction |
+| `notebooks/` | Kaggle notebooks |
+| `results/` | Reference metrics, reports and local model files |
+| `archive/` | Older experiments |
+| `docs/` | Detailed DL protocol |
+
+## Run the benchmark
+
+Install the extra dependencies and prepare the dataset if it is missing
+
+```powershell
+python -m pip install -r requirements-ml.txt -r requirements-dl.txt -r requirements.txt
+python scripts/prepare_data.py
 ```
 
-Le script télécharge le split source depuis Hugging Face, crée des partitions
-train/validation/test reproductibles (80/10/10 par défaut), écrit les images et
-les fichiers d'annotations YOLO, puis génère `data.yaml`. Les images sans défaut
-annoté reçoivent un fichier d'annotation vide et restent dans le jeu de données.
+Training commands
 
-## Entraîner
-
-```bash
-python scripts/train.py --data data/wood_yolo/data.yaml --model yolo11n.pt --epochs 50 --imgsz 640
+```powershell
+python scripts/benchmark_multilabel.py --output results/ml_runs/new_run
+python finetuning/train_dl.py --model swin_t --output results/dl_runs/new_run
 ```
 
-Les résultats Ultralytics sont enregistrés dans `runs/detect/wood_defects`.
-Pour prédire sur une image :
+Other DL choices are `resnet50` and `efficientnet_b0`. Pretrained weights
+require internet access or a local cache. Use a new output folder for each run.
+GPU training requires a compatible PyTorch installation.
 
-```bash
-yolo predict model=runs/detect/wood_defects/weights/best.pt source=chemin/vers/image.jpg
+To combine the saved reference metrics
+
+```powershell
+python benchmarking/compare.py
 ```
 
-Les données téléchargées et les poids ne sont pas versionnés dans Git. Consultez
-la carte Hugging Face pour les conditions d'utilisation et les détails du dataset.
+For a new comparison, train all three DL models, then pass
+`--ml results/ml_runs/new_run/metrics.csv --dl results/dl_runs/new_run`.
+For ML predictions after training
+
+```powershell
+python scripts/predict_multilabel.py path/to/image.jpg --model results/ml_runs/new_run/glcm.joblib
+```
+
+## Results
+
+The reference CSV is `results/benchmarks/multilabel_comparison.csv`.
+
+| Model | Test F1 micro | Test F1 macro |
+|---|---:|---:|
+| Swin-T | 76.78% | 54.98% |
+| EfficientNet-B0 | 66.95% | 41.12% |
+| ResNet-50 | 63.03% | 35.48% |
+| HOG + SVM | 48.19% | 25.05% |
+| GLCM + SVM | 45.88% | 25.92% |
+| LBP + Random Forest | 41.33% | 22.52% |
+
+These are exploratory whole-image multi-label results from 1,200 training
+images and 300 images per evaluation split. Rare classes have limited support.
+Use validation to select models and a fresh holdout for final evaluation.
+YOLO detection mAP measures a different task.
+
+## Sharing with the team
+
+Git includes code, notebooks and reference metrics. The dataset, virtual
+environments, Kaggle ZIP and most trained model files are ignored. Recreate the
+dataset and ML models using the commands above. For the original DL checkpoints,
+share the Kaggle `results.zip` separately and extract its `dl_results/` folder
+as `results/dl_multilabel/`. Keep model files from trusted sources.
+
+Kaggle notebooks live in `notebooks/`. The DL notebook needs the wood dataset,
+a GPU and access to ImageNet weights. YOLO fine-tuning is described in
+[finetuning](finetuning/README.md). See [benchmarking](benchmarking/README.md)
+and the [DL protocol](docs/dl_benchmark.md) for details.

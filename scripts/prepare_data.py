@@ -65,7 +65,7 @@ def main() -> None:
                 lines.append(f"{class_to_id[obj['label']]} {xc:.6f} {yc:.6f} {width:.6f} {height:.6f}")
             (label_dir / f"{stem}.txt").write_text("\n".join(lines), encoding="utf-8")
 
-    yaml = [f"path: {args.output.resolve().as_posix()}", "train: images/train", "val: images/val", "test: images/test", "names:"]
+    yaml = ["train: images/train", "val: images/val", "test: images/test", "names:"]
     yaml.extend(f"  {i}: {name}" for i, name in enumerate(names))
     (args.output / "data.yaml").write_text("\n".join(yaml) + "\n", encoding="utf-8")
     print(f"Export terminé: {len(source)} images, {len(names)} classes -> {args.output}")
