@@ -2,7 +2,7 @@
 
 IDSI3 project for visual inspection of wood.
 
-- **Classification** predicts which defects are present in an image.
+- **Swin-T classification** predicts which defects are present in an image.
 - **YOLO detection** also draws boxes around defects. The Streamlit app uses YOLO.
 
 ## Quick start
@@ -16,7 +16,11 @@ python -m pip install -r requirements-streamlit.txt
 python -m streamlit run app.py
 ```
 
-The app uses `models/weights/yolo/best.pt`. Upload a wood image in the app.
+The app uses YOLO from `models/weights/yolo/best.pt` and Swin-T from
+`results/dl_multilabel/swin_t/best.pt`. Upload a wood image and launch the
+inspection. The **Classification Swin-T** tab shows labels, scores and thresholds.
+If the Swin-T checkpoint is missing, restore it from the Kaggle results archive.
+YOLO inspection remains available without it.
 
 ## Project map
 

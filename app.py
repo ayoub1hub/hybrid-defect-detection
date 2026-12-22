@@ -4,17 +4,20 @@ from pathlib import Path
 from io import BytesIO
 from typing import Optional
 import time
+import hashlib
 
 import pandas as pd
 import streamlit as st
 from PIL import Image
 from ultralytics import YOLO
+from models.dl.swin_inference import load_swin_checkpoint, classify_image
 
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 APP_DIR = Path(__file__).resolve().parent
+SWIN_PATH = APP_DIR / "results" / "dl_multilabel" / "swin_t" / "best.pt"
 MODEL_CANDIDATES = [
     APP_DIR / "models" / "weights" / "yolo" / "best.pt",
     APP_DIR / "best.pt",
@@ -38,6 +41,11 @@ def find_model() -> Optional[Path]:
 @st.cache_resource(show_spinner=False)
 def load_model(model_path: str):
     return YOLO(model_path)
+
+
+@st.cache_resource(show_spinner=False)
+def load_swin_model(model_path: str, modified_ns: int):
+    return load_swin_checkpoint(model_path)
 
 
 def class_name(names, class_id: int) -> str:
@@ -236,6 +244,13 @@ with st.sidebar:
             st.success(f"Modèle chargé · {saved.name}")
 
     st.markdown("---")
+    st.markdown("### Classification Swin-T")
+    if SWIN_PATH.is_file():
+        st.success("Checkpoint Swin-T disponible")
+    else:
+        st.warning("Checkpoint Swin-T absent")
+        st.caption("Placez best.pt dans results/dl_multilabel/swin_t/.")
+
     st.markdown("### Paramètres d'inférence")
     confidence = st.slider("Confiance minimale", 0.05, 0.95, 0.25, 0.05)
     iou = st.slider("Seuil IoU / NMS", 0.10, 0.90, 0.45, 0.05)
@@ -266,10 +281,10 @@ st.markdown(
       <div class="hero-kicker">Computer vision · Quality control</div>
       <div class="hero-title">Inspection intelligente des défauts du bois</div>
       <div class="hero-copy">
-        Analysez une image, détectez automatiquement les défauts avec votre modèle YOLO
-        et consultez les résultats dans un espace de contrôle clair et centralisé.
+        Analysez une image avec YOLO pour localiser les défauts et Swin-T pour
+        classifier leur présence dans l’image entière.
       </div>
-      <span class="hero-chip">YOLO · Détection d'objets · Analyse d'image</span>
+      <span class="hero-chip">YOLO · Localisation &nbsp; | &nbsp; Swin-T · Classification</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -403,6 +418,21 @@ else:
                         "Y max": round(y2, 1),
                     })
 
+            classification = None
+            classification_error = None
+            classification_seconds = None
+            if SWIN_PATH.is_file():
+                try:
+                    cls_start = time.perf_counter()
+                    with st.spinner("Classification multi-étiquette avec Swin-T..."):
+                        bundle = load_swin_model(str(SWIN_PATH), SWIN_PATH.stat().st_mtime_ns)
+                        classification = classify_image(source_image, bundle)
+                    classification_seconds = time.perf_counter() - cls_start
+                except Exception as exc:
+                    classification_error = str(exc)
+            else:
+                classification_error = "Checkpoint Swin-T absent."
+
             df = pd.DataFrame(detections, columns=[
                 "Classe", "Confiance", "X min", "Y min", "X max", "Y max"
             ])
@@ -412,6 +442,12 @@ else:
                 "elapsed": elapsed,
                 "filename": uploaded.name,
                 "model": Path(model_path).name,
+                "image_hash": hashlib.sha256(uploaded.getvalue()).hexdigest(),
+                "confidence": confidence,
+                "imgsz": imgsz,
+                "classification": classification,
+                "classification_error": classification_error,
+                "classification_seconds": classification_seconds,
             }
         except Exception as exc:
             st.error(f"Échec de l'inspection : {exc}")
@@ -421,6 +457,8 @@ else:
 # RESULTS (persist across Streamlit reruns)
 # ============================================================
 result_data = st.session_state.get("inspection_result")
+if result_data and (uploaded is None or result_data.get("image_hash") != hashlib.sha256(uploaded.getvalue()).hexdigest()):
+    result_data = None
 if result_data:
     df = result_data["data"]
     count = len(df)
@@ -450,7 +488,7 @@ if result_data:
             )
 
     st.markdown("<div style='height:1rem'></div>", unsafe_allow_html=True)
-    image_tab, table_tab, summary_tab = st.tabs(["🖼️  Image annotée", "📋  Détails des détections", "📈  Analyse par classe"])
+    image_tab, table_tab, summary_tab, classification_tab = st.tabs(["🖼️  Image annotée", "📋  Détails des détections", "📈  Analyse par classe", "🧠  Classification Swin-T"])
 
     with image_tab:
         img_col, meta_col = st.columns([1.55, 1], gap="large")
@@ -467,9 +505,9 @@ if result_data:
                   <div class="small-label">Checkpoint</div>
                   <div style="font-weight:700;color:#26364d;margin:.2rem 0 .85rem">{result_data['model']}</div>
                   <div class="small-label">Seuil de confiance</div>
-                  <div style="font-weight:700;color:#26364d;margin:.2rem 0 .85rem">{confidence:.2f}</div>
+                  <div style="font-weight:700;color:#26364d;margin:.2rem 0 .85rem">{result_data['confidence']:.2f}</div>
                   <div class="small-label">Résolution</div>
-                  <div style="font-weight:700;color:#26364d;margin:.2rem 0 .85rem">{imgsz}px</div>
+                  <div style="font-weight:700;color:#26364d;margin:.2rem 0 .85rem">{result_data['imgsz']}px</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -509,11 +547,30 @@ if result_data:
         else:
             st.info("La répartition par classe sera disponible lorsqu'au moins un défaut sera détecté.")
 
+    with classification_tab:
+        rows = result_data.get("classification")
+        if rows is None:
+            st.warning(f"Classification indisponible : {result_data.get('classification_error') or 'checkpoint absent'}")
+        else:
+            cls_df = pd.DataFrame(rows)
+            positives = cls_df.loc[cls_df["Présent"], "Classe"].tolist()
+            st.subheader("Défauts présents selon Swin-T")
+            if positives:
+                st.write(", ".join(positives))
+            else:
+                st.info("Aucune classe ne dépasse son seuil de décision.")
+            st.caption("Classification de l’image entière. Les scores sont indépendants des boîtes YOLO.")
+            st.dataframe(cls_df.style.format({"Score": "{:.1%}", "Seuil": "{:.1%}"}),
+                         use_container_width=True, hide_index=True)
+            st.caption(f"Temps Swin-T : {result_data['classification_seconds']:.2f} s, chargement éventuel inclus.")
+            st.download_button("⬇  Exporter la classification CSV", data=make_csv(cls_df),
+                               file_name="classification_swin_t.csv", mime="text/csv")
+
 st.markdown(
     """
     <div class="footer">
       <span>WOODDEFECT AI · Inspection Studio</span>
-      <span>YOLO inference interface · Local project</span>
+      <span>YOLO + Swin-T · Local project</span>
     </div>
     """,
     unsafe_allow_html=True,
