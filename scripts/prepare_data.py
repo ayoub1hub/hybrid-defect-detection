@@ -9,6 +9,7 @@ from datasets import load_dataset
 
 
 DATASET_ID = "iluvvatar/wood_surface_defects"
+DATASET_REVISION = "4b12277dc906869ec6e0552ac9d3975df9a7aa12"
 
 
 def parse_args() -> argparse.Namespace:
@@ -25,7 +26,7 @@ def main() -> None:
     if args.train <= 0 or args.val < 0 or args.train + args.val >= 1:
         raise SystemExit("Il faut train > 0, val >= 0 et train + val < 1.")
 
-    source = load_dataset(DATASET_ID, split="train")
+    source = load_dataset(DATASET_ID, revision=DATASET_REVISION, split="train")
     names = sorted({obj["label"] for row in source for obj in (row.get("objects") or [])})
     if not names:
         raise SystemExit("Aucune classe trouvée dans les annotations du dataset.")

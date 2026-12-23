@@ -2,6 +2,8 @@
 
 The DL training entry point fine-tunes ImageNet-pretrained backbones for the
 10-label wood inspection task. It writes a checkpoint and metrics per model.
+For a COCO-pretrained ResNet-50 detector and classifier, see
+[the COCO experiment](../docs/resnet50_coco.md).
 Run from the project root. Use a new output directory for each experiment.
 
 ```powershell

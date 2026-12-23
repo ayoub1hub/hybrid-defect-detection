@@ -63,7 +63,10 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, default=Path("data/wood_yolo"))
     p.add_argument("--output", type=Path, default=Path("results/dl_runs/local_run"))
-    p.add_argument("--model", choices=["resnet50", "efficientnet_b0", "swin_t"], default="resnet50")
+    p.add_argument("--model", choices=[
+        "resnet18", "resnet34", "resnet50", "resnet101", "resnet152",
+        "resnet50_coco", "efficientnet_b0", "swin_t",
+    ], default="resnet50")
     p.add_argument("--train", type=int, default=1200)
     p.add_argument("--eval", type=int, default=300)
     p.add_argument("--seed", type=int, default=42)
@@ -72,7 +75,7 @@ def main():
     p.add_argument("--lr", type=float, default=0.0001)
     p.add_argument("--size", type=int, default=224)
     p.add_argument("--device", default="auto")
-    p.add_argument("--scratch", action="store_true", help="Train without ImageNet weights")
+    p.add_argument("--scratch", action="store_true", help="Train without pretrained weights")
     a = p.parse_args()
     if min(a.train, a.eval) < 0 or min(a.epochs, a.batch, a.size) < 1:
         p.error("Invalid limits, epochs, batch or size")

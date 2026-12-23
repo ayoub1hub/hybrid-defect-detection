@@ -1,6 +1,6 @@
 numpy
 opencv-python
-scikit-learn
+scikit-learn==1.10.0
 matplotlib
 joblib
 PyYAML

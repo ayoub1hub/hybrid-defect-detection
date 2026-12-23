@@ -1,24 +1,12 @@
-data/
+data/*
+!data/README.md
 runs/
+.venv*/
 __pycache__/
 *.py[cod]
-.venv/
 .env
 .idea/
 .vscode/
-wood_kaggle.zip
-results/ml_benchmark/cache/
-results/ml_multilabel/cache/
-results/ml_multilabel_tuned/cache/
-.venv-dl/
-
-# Large local experiment artifacts
-results/**/*.pt
-results/**/*.joblib
+*.pt
+*.joblib
 results/**/cache/
-
-.venv-new/
-
-# Archived model binaries and feature caches
-archive/**/*.joblib
-archive/**/cache/
