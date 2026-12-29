@@ -21,6 +21,8 @@ localization models. The first installation downloads Python packages and may
 take some time. In the other guides, run `python` from the activated virtual
 environment or use `.\.venv\Scripts\python.exe` in its place.
 
+For webcam and video inspection, see the [video guide](docs/video.md).
+
 ## Where everything is
 
 | Folder | Purpose |
