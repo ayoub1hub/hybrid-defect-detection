@@ -10,11 +10,17 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Poids et modèles entraînés, à conserver localement
+# Poids supplémentaires et modèles non sélectionnés
 *.pt
 *.joblib
 *.pth
 *.onnx
+
+# Modèles de démonstration distribués avec Git LFS
+!models/weights/yolo/*.pt
+!results/dl_multilabel/*/best.pt
+!results/ml_multilabel_tuned/*.joblib
+!results/unet_runs/*/best.pt
 
 # Sorties générées et livrables locaux
 results/**/*.png

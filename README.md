@@ -6,7 +6,20 @@ image et d’exporter les résultats.
 
 ## Démarrage
 
-Depuis la racine du projet dans PowerShell, avec Python 3.12 ou plus récent.
+Installer Git LFS et Python 3.12 ou plus récent. Depuis PowerShell, cloner
+la branche et récupérer les poids.
+
+~~~powershell
+git lfs install
+git clone --branch ayoubb https://github.com/ayoub1hub/hybrid-defect-detection.git
+cd hybrid-defect-detection
+git lfs pull
+~~~
+
+Pour un dépôt déjà cloné, exécuter `git lfs install` puis `git lfs pull`
+depuis la racine. Git LFS doit être installé pour obtenir les fichiers complets.
+
+Depuis la racine du projet dans PowerShell.
 
 ~~~powershell
 python -m venv .venv
@@ -14,9 +27,8 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ~~~
 
-Les poids entraînés sont conservés localement et exclus de Git. Une copie du
-code seule ne contient donc pas les modèles. Pour reproduire la démonstration,
-restaurer les fichiers de confiance aux emplacements suivants.
+Les poids de démonstration sont distribués avec Git LFS aux emplacements
+suivants.
 
 | Modèle | Emplacement local |
 | --- | --- |
@@ -110,6 +122,5 @@ les expériences et leurs dépendances.
 
 `academic_deliverables/livraison/` contient le rapport, les sources LaTeX et
 le PowerPoint pour le jury. Ce dossier est exclu de Git. `local/` contient
-les archives de travail et anciens essais. Les poids, le jeu complet,
+les archives de travail et anciens essais. Le jeu complet,
 l’environnement virtuel et les sorties générées sont également exclus.
-Partager les livrables et poids séparément si un autre poste doit les utiliser.
