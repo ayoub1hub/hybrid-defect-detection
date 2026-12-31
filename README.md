@@ -70,7 +70,24 @@ Choisir le numéro de YOLO à l’invite. La vidéo fournie simule un mouvement 
 partir de photos. Voir le [guide vidéo](docs/video.md) pour l’export et les
 options de traitement.
 
-## Reproduire les expériences
+## Préparer les données et reproduire les expériences
+
+## Inspecter les données d'abord
+
+Avant de créer les fichiers YOLO, affichez les statistiques et des planches
+d'images exemples :
+
+```bash
+python scripts/inspect_data.py
+```
+
+Le script compare les images annotées, les listes `objects` vides (images
+négatives selon les annotations) et les annotations absentes ou nulles. Il
+enregistre des aperçus dans `data/inspection/`. Une liste vide signifie
+« aucun défaut annoté », pas nécessairement « image dont on a vérifié qu'elle
+est sans défaut » : contrôlez les images avant de les utiliser comme négatifs.
+Les lignes dont les annotations sont absentes/nulles doivent être vérifiées ou
+exclues, jamais assimilées automatiquement à des images sans défaut.
 
 Le jeu complet est volumineux et reste hors de Git. Pour le préparer, exécuter les commandes suivantes.
 
