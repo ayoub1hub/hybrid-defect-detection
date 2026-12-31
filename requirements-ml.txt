@@ -1,0 +1,6 @@
+numpy
+opencv-python
+scikit-learn==1.10.0
+matplotlib
+joblib
+PyYAML

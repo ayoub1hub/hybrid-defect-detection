@@ -9,6 +9,7 @@ from datasets import load_dataset
 
 
 DATASET_ID = "iluvvatar/wood_surface_defects"
+DATASET_REVISION = "4b12277dc906869ec6e0552ac9d3975df9a7aa12"
 
 
 def parse_args() -> argparse.Namespace:
@@ -25,7 +26,7 @@ def main() -> None:
     if args.train <= 0 or args.val < 0 or args.train + args.val >= 1:
         raise SystemExit("Il faut train > 0, val >= 0 et train + val < 1.")
 
-    source = load_dataset(DATASET_ID, split="train")
+    source = load_dataset(DATASET_ID, revision=DATASET_REVISION, split="train")
     valid_indices = [i for i, row in enumerate(source) if row.get("objects") is not None]
     names = sorted({obj["label"] for i in valid_indices for obj in (source[i].get("objects") or [])})
     if not names:
@@ -66,7 +67,7 @@ def main() -> None:
                 lines.append(f"{class_to_id[obj['label']]} {xc:.6f} {yc:.6f} {width:.6f} {height:.6f}")
             (label_dir / f"{stem}.txt").write_text("\n".join(lines), encoding="utf-8")
 
-    yaml = [f"path: {args.output.resolve().as_posix()}", "train: images/train", "val: images/val", "test: images/test", "names:"]
+    yaml = ["train: images/train", "val: images/val", "test: images/test", "names:"]
     yaml.extend(f"  {i}: {name}" for i, name in enumerate(names))
     (args.output / "data.yaml").write_text("\n".join(yaml) + "\n", encoding="utf-8")
     print(f"Export terminé: {len(indices)} images, {len(names)} classes -> {args.output}")

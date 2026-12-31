@@ -1,0 +1,90 @@
+{
+  "foreground_mean_iou": 0.046941624507208984,
+  "foreground_mean_dice": 0.07325187652165123,
+  "pixel_accuracy": 0.9624747140066964,
+  "classes": [
+    {
+      "class": "Background",
+      "iou": 0.968248323266754,
+      "dice": 0.9838680534575297,
+      "target_pixels": 22472671,
+      "predicted_pixels": 22063244
+    },
+    {
+      "class": "Blue_Stain",
+      "iou": null,
+      "dice": null,
+      "target_pixels": 0,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "Crack",
+      "iou": 0.0,
+      "dice": 0.0,
+      "target_pixels": 46840,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "Dead_Knot",
+      "iou": 0.0,
+      "dice": 0.0,
+      "target_pixels": 0,
+      "predicted_pixels": 336804
+    },
+    {
+      "class": "Knot_missing",
+      "iou": 0.0,
+      "dice": 0.0,
+      "target_pixels": 46473,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "Live_Knot",
+      "iou": 0.2816497470432539,
+      "dice": 0.4395112591299074,
+      "target_pixels": 227516,
+      "predicted_pixels": 537552
+    },
+    {
+      "class": "Marrow",
+      "iou": null,
+      "dice": null,
+      "target_pixels": 0,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "Quartzity",
+      "iou": null,
+      "dice": null,
+      "target_pixels": 0,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "knot_with_crack",
+      "iou": 0.0,
+      "dice": 0.0,
+      "target_pixels": 125035,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "overgrown",
+      "iou": null,
+      "dice": null,
+      "target_pixels": 0,
+      "predicted_pixels": 0
+    },
+    {
+      "class": "resin",
+      "iou": 0.0,
+      "dice": 0.0,
+      "target_pixels": 19065,
+      "predicted_pixels": 0
+    }
+  ],
+  "defect_binary": {
+    "iou": 0.30170731328022643,
+    "dice": 0.4635563005633603,
+    "precision": 0.3550235830714263,
+    "recall": 0.6676653854674585
+  }
+}

@@ -1,8 +1,32 @@
-data/
+data/*
+!data/README.md
 runs/
+.venv*/
 __pycache__/
 *.py[cod]
-.venv/
 .env
 .idea/
 .vscode/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Poids supplémentaires et modèles non sélectionnés
+*.pt
+*.joblib
+*.pth
+*.onnx
+
+# Modèles de démonstration distribués avec Git LFS
+!models/weights/yolo/*.pt
+!results/dl_multilabel/*/best.pt
+!results/ml_multilabel_tuned/*.joblib
+!results/unet_runs/*/best.pt
+
+# Sorties générées et livrables locaux
+results/**/*.png
+results/**/*.npy
+results/**/*.mp4
+results/error_analysis/
+results/**/cache/
+academic_deliverables/
+local/

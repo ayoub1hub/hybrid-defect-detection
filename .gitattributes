@@ -1,0 +1,4 @@
+models/weights/yolo/*.pt filter=lfs diff=lfs merge=lfs -text
+results/dl_multilabel/*/best.pt filter=lfs diff=lfs merge=lfs -text
+results/ml_multilabel_tuned/*.joblib filter=lfs diff=lfs merge=lfs -text
+results/unet_runs/*/best.pt filter=lfs diff=lfs merge=lfs -text

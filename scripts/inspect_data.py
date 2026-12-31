@@ -7,6 +7,7 @@ from pathlib import Path
 
 from datasets import load_dataset
 from PIL import Image, ImageDraw
+from prepare_data import DATASET_ID, DATASET_REVISION
 
 
 def main() -> None:
@@ -15,7 +16,7 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=24, help="Nombre d'images par planche")
     args = parser.parse_args()
 
-    dataset = load_dataset("iluvvatar/wood_surface_defects", split="train")
+    dataset = load_dataset(DATASET_ID, revision=DATASET_REVISION, split="train")
     class_counts: Counter[str] = Counter()
     empty, missing = [], []
     annotated = []

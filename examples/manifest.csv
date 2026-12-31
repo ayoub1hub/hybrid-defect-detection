@@ -1,0 +1,11 @@
+file,source_split,source_stem,original_id,annotated_classes
+01_blue_stain.jpg,val,003743,141400083,Blue_Stain|Crack
+02_crack.jpg,val,005423,130500024,Crack|Dead_Knot
+03_dead_knot.jpg,val,001034,121800041,Dead_Knot|Live_Knot|resin
+04_knot_missing.jpg,val,005818,118800056,Dead_Knot|Knot_missing|Live_Knot
+05_live_knot.jpg,val,003579,168300082,Dead_Knot|Live_Knot|resin
+06_marrow.jpg,val,015040,157600073,Live_Knot|Marrow
+07_quartzity.jpg,val,016686,120300044,Quartzity|knot_with_crack|resin
+08_knot_with_crack.jpg,val,003506,171000002,Live_Knot|knot_with_crack
+09_overgrown.jpg,train,002663,148000050,Dead_Knot|Live_Knot|overgrown
+10_resin.jpg,val,015865,142800050,Dead_Knot|resin
