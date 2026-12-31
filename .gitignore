@@ -7,6 +7,20 @@ __pycache__/
 .env
 .idea/
 .vscode/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Poids et modèles entraînés, à conserver localement
 *.pt
 *.joblib
+*.pth
+*.onnx
+
+# Sorties générées et livrables locaux
+results/**/*.png
+results/**/*.npy
+results/**/*.mp4
+results/error_analysis/
 results/**/cache/
+academic_deliverables/
+local/

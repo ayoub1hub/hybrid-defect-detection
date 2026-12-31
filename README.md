@@ -1,88 +1,98 @@
-# Hybrid Defect Detection
+# Inspection visuelle des défauts du bois
 
-Wood inspection project with a Streamlit interface, trained ML and DL models,
-YOLO detection and experimental U-Net segmentation. Everything needed for the
-demo is in this folder.
+Projet IDSI3 de classification multi-étiquette, détection et segmentation.
+L’application Streamlit permet de choisir un modèle entraîné, d’analyser une
+image et d’exporter les résultats.
 
-## Run the interface
+## Démarrage
 
-Open PowerShell in this folder and run the following commands with Python 3.12
-or newer.
+Depuis la racine du projet dans PowerShell, avec Python 3.12 ou plus récent.
 
-```powershell
+~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py
-```
+~~~
 
-Choose a trained model, select **Exemple fourni** or upload an image, then click
-**Lancer l’analyse**. The interface offers CSV export and annotated images for
-localization models. The first installation downloads Python packages and may
-take some time. In the other guides, run `python` from the activated virtual
-environment or use `.\.venv\Scripts\python.exe` in its place.
+Les poids entraînés sont conservés localement et exclus de Git. Une copie du
+code seule ne contient donc pas les modèles. Pour reproduire la démonstration,
+restaurer les fichiers de confiance aux emplacements suivants.
 
-For webcam and video inspection, see the [video guide](docs/video.md).
-
-## Where everything is
-
-| Folder | Purpose |
+| Modèle | Emplacement local |
 | --- | --- |
-| `app.py`, `ui/` | Streamlit interface |
-| `models/ml/` | HOG, GLCM and LBP feature extraction and classifiers |
-| `models/dl/` | ResNet, EfficientNet and Swin classifiers |
-| `models/segmentation/` | U-Net architecture and inference |
-| `models/weights/yolo/` | Trained YOLO checkpoint and YOLO starting weights |
-| `results/` | Trained ML/DL and U-Net checkpoints, metrics and plots |
-| `examples/` | Ten demo images and their source information |
-| `data/` | Instructions for downloading optional training data |
-| `finetuning/` | DL, RetinaNet and U-Net training entry points |
-| `scripts/` | Data preparation, training, evaluation and notebook generation |
-| `benchmarking/` | Combine saved classification metrics |
-| `notebooks/` | Kaggle notebooks |
-| `metadata/` | Image IDs for matching original segmentation masks |
-| `docs/` | Interface and experiment guides |
-| `tests/` | Automated tests |
+| HOG, GLCM, LBP | `results/ml_multilabel_tuned/{hog,glcm,lbp}.joblib` |
+| ResNet-50, EfficientNet-B0, Swin-T | `results/dl_multilabel/<modèle>/best.pt` |
+| YOLO | `models/weights/yolo/best.pt` |
+| U-Net, pilote | `results/unet_runs/pilot_extended/best.pt` |
 
-## Models and evaluation
+Les modèles disponibles apparaissent dans l’interface. Choisir une image fournie
+ou importer une image, puis lancer l’analyse. Les poids peuvent aussi être
+recréés avec les scripts d’entraînement, selon les guides ci-dessous.
 
-The included models are HOG + SVM, GLCM + SVM, LBP + Random Forest, ResNet-50,
-EfficientNet-B0, Swin-T, YOLO and the extended U-Net pilot. The U-Net pilot has
-low segmentation scores and is intended for demonstration and further training.
-Whole-image classification uses F1, detection uses mAP, and segmentation uses
-IoU and Dice. The scores describe different tasks and should be read separately.
+## Organisation
 
-The reference classification comparison is in
-`results/benchmarks/multilabel_comparison.csv`. The U-Net pilot metrics and plots
-are in `results/unet_runs/pilot_extended/`.
+| Dossier | Contenu |
+| --- | --- |
+| `app.py`, `ui/` | Interface Streamlit |
+| `models/` | Implémentations ML, DL, détection et segmentation |
+| `scripts/` | Préparation, entraînement, évaluation et vidéo |
+| `finetuning/` | Ajustement des réseaux et de RetinaNet |
+| `benchmarking/` | Compilation des métriques de classification |
+| `results/` | Mesures légères conservées dans Git |
+| `notebooks/` | Expériences Kaggle |
+| `examples/` | Images et vidéo d’exemple |
+| `metadata/` | Correspondance des images et masques |
+| `docs/` | Guides d’utilisation et d’entraînement |
+| `tests/` | Tests automatisés |
 
-## Training and datasets
+## Résultats
 
-The full dataset is not included because it occupies many gigabytes. The demo
-images are provided for inspection and should not be used as an evaluation set.
-To prepare the full YOLO-format dataset, install its dependencies and run
+Le benchmark compare HOG + SVM, GLCM + SVM, LBP + forêt aléatoire,
+ResNet-50, EfficientNet-B0 et Swin-T sur une classification multi-étiquette.
+Swin-T obtient le meilleur F1 macro de validation enregistré, 61,96 %.
+Le test déjà consulté reste exploratoire. Les métriques de détection et de
+segmentation répondent à des tâches différentes.
 
-```powershell
+Les mesures se trouvent dans `results/benchmarks/multilabel_comparison.csv`.
+Les graphiques, vidéos annotées et fiches d’erreurs sont des sorties locales.
+Le script `scripts/analyze_swin_errors.py` permet de régénérer l’analyse
+des erreurs avec les données et le modèle requis.
+
+## Démonstration vidéo
+
+~~~powershell
+.\.venv\Scripts\python.exe scripts/live_inspection.py --list-models
+.\.venv\Scripts\python.exe scripts/live_inspection.py --source 0
+.\.venv\Scripts\python.exe scripts/live_inspection.py --source examples/videos/wood_demo.mp4
+~~~
+
+Choisir le numéro de YOLO à l’invite. La vidéo fournie simule un mouvement à
+partir de photos. Voir le [guide vidéo](docs/video.md) pour l’export et les
+options de traitement.
+
+## Reproduire les expériences
+
+Le jeu complet est volumineux et reste hors de Git. Pour le préparer, exécuter les commandes suivantes.
+
+~~~powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-data.txt
 .\.venv\Scripts\python.exe scripts/prepare_data.py
-```
+~~~
 
-This downloads and exports the full dataset under `data/`. For Kaggle, attach the
-`wood_kaggle` dataset and follow the notebook instructions. U-Net additionally
-requires the original semantic maps. See the guides for
-[U-Net](docs/unet.md), [COCO transfer learning](docs/resnet50_coco.md),
-[DL benchmarking](docs/dl_benchmark.md), [YOLO training](finetuning/README.md)
-and [Streamlit](docs/streamlit.md).
+Les guides [ML et DL](docs/dl_benchmark.md), [YOLO](finetuning/README.md),
+[ResNet-50 COCO](docs/resnet50_coco.md) et [U-Net](docs/unet.md) décrivent
+les expériences et leurs dépendances.
 
-## Check the project
-
-Install the optional COCO evaluation dependency to run the full test suite.
-
-```powershell
+~~~powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-coco.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe benchmarking/compare.py
-```
+~~~
 
-The trained model files are included in this folder. Git ignores `.pt` and
-`.joblib` files by default, so share them separately if you publish the code to a
-repository. Keep the full dataset and virtual environment outside version control.
+## Fichiers locaux
+
+`academic_deliverables/livraison/` contient le rapport, les sources LaTeX et
+le PowerPoint pour le jury. Ce dossier est exclu de Git. `local/` contient
+les archives de travail et anciens essais. Les poids, le jeu complet,
+l’environnement virtuel et les sorties générées sont également exclus.
+Partager les livrables et poids séparément si un autre poste doit les utiliser.
